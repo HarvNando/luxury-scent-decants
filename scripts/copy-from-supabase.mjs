@@ -103,5 +103,6 @@ for (const table of TABLES) {
 
 await source.end();
 await target.end();
-console.log(problems ? `\nFinished with ${problems} problem(s).` : '\nDone. All tables copied.');
+if (problems) console.log(`\nFinished with ${problems} problem(s).`);
+else console.log(CHECK_ONLY ? '\nCheck only — nothing was copied.' : '\nDone. All tables copied.');
 process.exit(problems ? 1 : 0);
