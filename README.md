@@ -1,58 +1,58 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Luxury Scent Decants
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Storefront and admin portal for a luxury fragrance decant shop: catalog with filters, inquiry/checkout flow, customer accounts, admin dashboard, and live chat with an FAQ auto-reply bot.
 
-## About Laravel
+**Stack:** React + Vite + Tailwind · Netlify Functions (Node) · Neon (PostgreSQL) · Netlify Blobs (image uploads)
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+> The original Laravel + Supabase version is kept on the [`laravel`](../../tree/laravel) branch.
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+## Project layout
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
-
-## Learning Laravel
-
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
-
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
-
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
-
-## Agentic Development
-
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
-
-```bash
-composer require laravel/boost --dev
-
-php artisan boost:install
+```
+src/                     React storefront + admin portal
+netlify/functions/api.mjs      All /api/v1/* endpoints (same URLs as the Laravel API)
+netlify/functions/uploads.mjs  Serves uploaded images at /uploads/<file>
+netlify/lib/             DB, auth (JWT), validation, profanity filter, catalog helpers
+db/schema.sql            Database schema (from the Laravel migrations)
+scripts/                 Schema setup, Supabase → Neon copy, API test
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+## Netlify environment variables
 
-## Contributing
+| Name | What it is |
+|---|---|
+| `DATABASE_URL` | Neon connection string |
+| `JWT_SECRET` | Secret for signing login tokens. Reuse the old `SUPABASE_JWT_SECRET` value to keep existing logins valid |
+| `ADMIN_EMAIL` | Email that gets the admin role on sign-up (default `admin@luxuryscentdecants.com`) |
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+Optional: `VITE_PUSHER_APP_KEY` / `VITE_PUSHER_APP_CLUSTER` turn on websockets for chat. Without them, chat refreshes every 4 seconds.
 
-## Code of Conduct
+## Local development
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+```bash
+npm install
+npm run dev          # frontend only
+npx netlify dev      # frontend + functions (needs DATABASE_URL and JWT_SECRET in .env)
+npm run test:api     # API test against an in-memory Postgres
+```
 
-## Security Vulnerabilities
+## Database setup / migration
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+Put the connection strings in `.migration.env` (gitignored):
 
-## License
+```
+SUPABASE_URL=postgresql://...
+NEON_URL=postgresql://...
+```
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+```bash
+npm run db:schema           # create tables in Neon
+npm run db:copy -- --check  # compare row counts
+npm run db:copy             # copy all data from Supabase (safe to re-run)
+```
+
+## Notes
+
+- Live chat uses polling instead of Laravel Reverb, since Netlify Functions can't hold websocket connections.
+- Passwords copied from Laravel (bcrypt `$2y$`) still work, so existing accounts keep their passwords.
+- Only one admin session is allowed at a time (10-minute lock), same as before.

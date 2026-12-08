@@ -1,14 +1,18 @@
-# Netlify hosts only the React storefront + admin portal.
-# The Laravel API (app/, routes/, Dockerfile) is hosted separately;
-# point VITE_API_BASE_URL at it in Netlify's environment variables.
+# Netlify hosts the React storefront + admin portal (dist/) and the API
+# (netlify/functions/api.mjs serves /api/v1/*, uploads.mjs serves /uploads/*).
+# Required environment variables: DATABASE_URL (Neon), JWT_SECRET, ADMIN_EMAIL.
 [build]
-  base = "storefront-and-admin-portal"
   command = "npm run build"
   publish = "dist"
+  functions = "netlify/functions"
 
 [build.environment]
   NODE_VERSION = "22"
 
+[functions]
+  node_bundler = "esbuild"
+
+# Single-page app: everything that isn't a file, /api or /uploads goes to index.html
 [[redirects]]
   from = "/*"
   to = "/index.html"
